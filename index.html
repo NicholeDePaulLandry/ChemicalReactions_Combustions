@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combustion Balancing Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Global font override to Cambria */
+        * {
+            font-family: "Cambria", "Hoefler Text", "Liberation Serif", "Times New Roman", serif !important;
+        }
+
+        .step-bubble {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .step-bubble.active {
+            background-color: #3b82f6;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+        }
+
+        .step-bubble.completed {
+            background-color: #10b981;
+            color: white;
+        }
+
+        .arrow-connector {
+            color: #cbd5e1;
+            font-size: 1.2rem;
+        }
+
+        .arrow-connector.active {
+            color: #3b82f6;
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .equation-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .equation-container {
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-900">
+
+    <div class="max-w-5xl mx-auto p-4 md:p-8">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800">🔥 Combustion Balancing Trainer</h1>
+            <p class="text-slate-600 mt-2">Master the 5-step method for balancing hydrocarbons.</p>
+            
+            <!-- Reaction Selector -->
+            <div class="mt-6 flex flex-col items-center">
+                <label for="reactionSelect" class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Select a Reaction to Practice</label>
+                <select id="reactionSelect" class="p-2 border rounded-lg bg-white shadow-sm focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer">
+                    <option value="ethane">Ethane (C₂H₆)</option>
+                    <option value="methane">Methane (CH₄)</option>
+                    <option value="propane">Propane (C₃H₈)</option>
+                    <option value="butane">Butane (C₄H₁₀)</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Horizontal Steps Navigation -->
+        <div class="mb-10 bg-white p-6 rounded-xl shadow-sm border">
+            <div class="flex items-center justify-between max-w-4xl mx-auto overflow-x-auto pb-2">
+                <div id="step-nav-1" class="step-bubble flex flex-col items-center text-center min-w-[100px]">
+                    <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold mb-1 border-2 border-transparent">1</div>
+                    <span class="text-xs font-bold uppercase">"2" Rule</span>
+                </div>
+                <div class="arrow-connector mx-2">➔</div>
+                <div id="step-nav-2" class="step-bubble flex flex-col items-center text-center min-w-[100px]">
+                    <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold mb-1 border-2 border-transparent">2</div>
+                    <span class="text-xs font-bold uppercase">Carbon</span>
+                </div>
+                <div class="arrow-connector mx-2">➔</div>
+                <div id="step-nav-3" class="step-bubble flex flex-col items-center text-center min-w-[100px]">
+                    <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold mb-1 border-2 border-transparent">3</div>
+                    <span class="text-xs font-bold uppercase">Hydrogen</span>
+                </div>
+                <div class="arrow-connector mx-2">➔</div>
+                <div id="step-nav-4" class="step-bubble flex flex-col items-center text-center min-w-[100px]">
+                    <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold mb-1 border-2 border-transparent">4</div>
+                    <span class="text-xs font-bold uppercase">Oxygen</span>
+                </div>
+                <div class="arrow-connector mx-2">➔</div>
+                <div id="step-nav-5" class="step-bubble flex flex-col items-center text-center min-w-[100px]">
+                    <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold mb-1 border-2 border-transparent">5</div>
+                    <span class="text-xs font-bold uppercase">Simplify</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-8">
+            
+            <!-- Interaction Area -->
+            <div class="space-y-6">
+                
+                <!-- The Equation Display -->
+                <div class="bg-white p-8 rounded-xl shadow-md border flex flex-nowrap items-center justify-center gap-1 text-2xl equation-text equation-container">
+                    <div class="flex items-center shrink-0">
+                        <input type="number" id="coeffFuel" class="w-12 border-2 border-blue-500 rounded text-center p-1 bg-blue-50" value="1" readonly>
+                        <span class="ml-2" id="formulaFuel">C₂H₆</span>
+                    </div>
+                    <span class="shrink-0 px-2">+</span>
+                    <div class="flex items-center shrink-0">
+                        <input type="number" id="coeffO2" class="w-12 border-2 border-slate-200 rounded text-center p-1" value="1" readonly>
+                        <span class="ml-2">O₂</span>
+                    </div>
+                    <span class="mx-3 text-blue-600 shrink-0">➔</span>
+                    <div class="flex items-center shrink-0">
+                        <input type="number" id="coeffCO2" class="w-12 border-2 border-slate-200 rounded text-center p-1" value="1" readonly>
+                        <span class="ml-2">CO₂</span>
+                    </div>
+                    <span class="shrink-0 px-2">+</span>
+                    <div class="flex items-center shrink-0">
+                        <input type="number" id="coeffH2O" class="w-12 border-2 border-slate-200 rounded text-center p-1" value="1" readonly>
+                        <span class="ml-2">H₂O</span>
+                    </div>
+                </div>
+
+                <!-- Math Visualization -->
+                <div id="mathHelper" class="bg-blue-900 text-white p-8 rounded-xl shadow-lg min-h-[220px] transition-all flex flex-col justify-center">
+                    <div id="mathContent" class="space-y-4">
+                        <!-- Content dynamic via JS -->
+                    </div>
+                </div>
+
+                <!-- Interaction Control -->
+                <div id="actionArea" class="flex justify-center gap-4">
+                    <button id="resetBtn" class="px-6 py-3 bg-slate-200 hover:bg-slate-300 rounded-full font-bold transition">Reset</button>
+                    <button id="nextBtn" class="px-10 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold shadow-md transition-all transform hover:scale-105">
+                        Perform Step 1
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Atom Counter -->
+        <div class="mt-12 bg-slate-800 text-white p-6 rounded-lg overflow-x-auto shadow-inner">
+            <h4 class="text-center mb-6 text-slate-400 uppercase text-xs tracking-widest">Live Atom Balance</h4>
+            <div class="flex justify-around items-center min-w-[500px]">
+                <div class="text-center px-4">
+                    <div class="text-sm font-bold text-blue-400">REACTANTS (Left)</div>
+                    <div class="text-2xl mt-2" id="reactCount">C: 0 | H: 0 | O: 0</div>
+                </div>
+                <div class="h-16 w-px bg-slate-600"></div>
+                <div class="text-center px-4">
+                    <div class="text-sm font-bold text-green-400">PRODUCTS (Right)</div>
+                    <div class="text-2xl mt-2" id="prodCount">C: 0 | H: 0 | O: 0</div>
+                </div>
+            </div>
+            <div id="statusMsg" class="mt-6 text-center text-red-400 font-bold tracking-widest uppercase text-lg">Unbalanced</div>
+        </div>
+    </div>
+
+    <script>
+        const reactions = {
+            ethane: { name: 'Ethane', formula: 'C₂H₆', c: 2, h: 6 },
+            methane: { name: 'Methane', formula: 'CH₄', c: 1, h: 4 },
+            propane: { name: 'Propane', formula: 'C₃H₈', c: 3, h: 8 },
+            butane: { name: 'Butane', formula: 'C₄H₁₀', c: 4, h: 10 }
+        };
+
+        let currentReactionKey = 'ethane';
+        let currentStep = 1;
+        const state = { fuel: 1, o2: 1, co2: 1, h2o: 1 };
+
+        const elements = {
+            coeffFuel: document.getElementById('coeffFuel'),
+            coeffO2: document.getElementById('coeffO2'),
+            coeffCO2: document.getElementById('coeffCO2'),
+            coeffH2O: document.getElementById('coeffH2O'),
+            formulaFuel: document.getElementById('formulaFuel'),
+            mathContent: document.getElementById('mathContent'),
+            nextBtn: document.getElementById('nextBtn'),
+            reactCount: document.getElementById('reactCount'),
+            prodCount: document.getElementById('prodCount'),
+            statusMsg: document.getElementById('statusMsg'),
+            resetBtn: document.getElementById('resetBtn'),
+            reactionSelect: document.getElementById('reactionSelect')
+        };
+
+        function updateUI() {
+            const rx = reactions[currentReactionKey];
+            elements.formulaFuel.innerText = rx.formula;
+            elements.coeffFuel.value = state.fuel;
+            elements.coeffO2.value = state.o2;
+            elements.coeffCO2.value = state.co2;
+            elements.coeffH2O.value = state.h2o;
+
+            const rC = state.fuel * rx.c;
+            const rH = state.fuel * rx.h;
+            const rO = state.o2 * 2;
+
+            const pC = state.co2 * 1;
+            const pH = state.h2o * 2;
+            const pO = (state.co2 * 2) + (state.h2o * 1);
+
+            elements.reactCount.innerText = `C: ${rC} | H: ${rH} | O: ${rO}`;
+            elements.prodCount.innerText = `C: ${pC} | H: ${pH} | O: ${pO}`;
+
+            const isBalanced = (rC === pC && rH === pH && rO === pO);
+            elements.statusMsg.innerText = isBalanced ? "✅ BALANCED!" : "❌ UNBALANCED";
+            elements.statusMsg.className = isBalanced ? "mt-6 text-center text-green-400 font-bold tracking-widest uppercase text-lg" : "mt-6 text-center text-red-400 font-bold tracking-widest uppercase text-lg";
+
+            // Update Nav Bubbles
+            for (let i = 1; i <= 5; i++) {
+                const nav = document.getElementById(`step-nav-${i}`);
+                const bubble = nav.querySelector('div');
+                bubble.classList.remove('active', 'completed', 'bg-slate-200');
+                
+                if (i === currentStep) {
+                    bubble.classList.add('active');
+                } else if (i < currentStep) {
+                    bubble.classList.add('completed');
+                } else {
+                    bubble.classList.add('bg-slate-200');
+                }
+            }
+        }
+
+        function renderStep() {
+            const rx = reactions[currentReactionKey];
+            let html = "";
+            switch(currentStep) {
+                case 1:
+                    html = `
+                        <h2 class="text-2xl font-bold border-b border-blue-700 pb-2">Step 1: The "2" Rule</h2>
+                        <p class="text-xl">Combustion algebra is easier if you always start with 2 fuel molecules.</p>
+                        <div class="bg-blue-800 p-6 rounded text-center text-4xl mt-4">
+                            <span class="text-yellow-400 font-bold animate-pulse">2</span> × ${rx.formula}
+                        </div>
+                    `;
+                    elements.nextBtn.innerText = "Set Fuel to 2";
+                    break;
+                case 2:
+                    html = `
+                        <h2 class="text-2xl font-bold border-b border-blue-700 pb-2">Step 2: Balance Carbon</h2>
+                        <p class="text-xl">Left side has: <span class="text-yellow-400 font-bold">${state.fuel}</span> fuel molecules × <span class="text-yellow-400 font-bold">${rx.c}</span> Carbons per fuel.</p>
+                        <p class="text-3xl font-bold text-center mt-4">Total Carbon: ${state.fuel * rx.c}</p>
+                        <p class="mt-4 text-center text-blue-300 italic">So we need ${state.fuel * rx.c} CO₂ molecules on the right.</p>
+                    `;
+                    elements.nextBtn.innerText = `Balance C to ${state.fuel * rx.c}`;
+                    break;
+                case 3:
+                    html = `
+                        <h2 class="text-2xl font-bold border-b border-blue-700 pb-2">Step 3: Balance Hydrogen</h2>
+                        <p class="text-xl">Left side has: <span class="text-yellow-400 font-bold">${state.fuel}</span> fuel molecules × <span class="text-yellow-400 font-bold">${rx.h}</span> Hydrogens per fuel.</p>
+                        <p class="text-3xl font-bold text-center mt-4">Total Hydrogen: ${state.fuel * rx.h}</p>
+                        <p class="mt-4 text-center text-blue-300 italic">Divide by 2 (because of H₂) to get water coefficient: ${(state.fuel * rx.h) / 2}</p>
+                    `;
+                    elements.nextBtn.innerText = `Balance H to ${(state.fuel * rx.h) / 2}`;
+                    break;
+                case 4:
+                    const oFromCO2 = state.co2 * 2;
+                    const oFromH2O = state.h2o * 1;
+                    const totalO = oFromCO2 + oFromH2O;
+                    html = `
+                        <h2 class="text-2xl font-bold border-b border-blue-700 pb-2">Step 4: Sum the Oxygens</h2>
+                        <div class="grid grid-cols-2 gap-6 mt-4">
+                            <div class="bg-blue-800 p-4 rounded text-center">
+                                <span class="block text-sm uppercase text-blue-300 mb-1">From CO₂</span>
+                                <span class="text-2xl font-bold">${state.co2} × 2 = ${oFromCO2}</span>
+                            </div>
+                            <div class="bg-blue-800 p-4 rounded text-center">
+                                <span class="block text-sm uppercase text-blue-300 mb-1">From H₂O</span>
+                                <span class="text-2xl font-bold">${state.h2o} × 1 = ${oFromH2O}</span>
+                            </div>
+                        </div>
+                        <p class="text-center font-bold text-3xl mt-6 text-yellow-400">Total Oxygen needed: ${totalO}</p>
+                        <p class="text-center text-blue-300 italic">Set O₂ to ${totalO} ÷ 2 = ${totalO / 2}</p>
+                    `;
+                    elements.nextBtn.innerText = `Set O₂ to ${totalO / 2}`;
+                    break;
+                case 5:
+                    const canSimplify = (state.fuel % 2 === 0 && state.o2 % 2 === 0 && state.co2 % 2 === 0 && state.h2o % 2 === 0);
+                    html = `
+                        <h2 class="text-2xl font-bold border-b border-blue-700 pb-2">Step 5: Simplify</h2>
+                        <p class="text-xl">Check if all coefficients are divisible by 2:</p>
+                        <div class="bg-white text-blue-900 p-6 rounded mt-6 text-center font-bold text-4xl">
+                            ${state.fuel}, ${state.o2}, ${state.co2}, ${state.h2o}
+                        </div>
+                        <p class="mt-6 text-center text-xl">
+                            ${canSimplify 
+                                ? "✨ Yes! They are all even numbers." 
+                                : "✅ No. This is already the simplest whole-number ratio."}
+                        </p>
+                    `;
+                    elements.nextBtn.innerText = canSimplify ? "Divide by 2" : "Finish Balancing";
+                    break;
+                case 6:
+                    const fCoeff = state.fuel === 1 ? '' : state.fuel + ' ';
+                    const oCoeff = state.o2 + ' ';
+                    const cCoeff = state.co2 + ' ';
+                    const hCoeff = state.h2o + ' ';
+                    
+                    html = `
+                        <div class="text-center py-4">
+                            <div class="text-6xl mb-2">⭐</div>
+                            <h2 class="text-3xl font-bold text-yellow-400">Perfectly Balanced!</h2>
+                            <p class="text-xl mt-4">The final equation for ${rx.name}:</p>
+                            <p class="bg-blue-800 p-4 rounded text-2xl mt-4 whitespace-nowrap overflow-x-auto border-2 border-blue-600">
+                                ${fCoeff}${rx.formula} + ${oCoeff}O₂ ➔ ${cCoeff}CO₂ + ${hCoeff}H₂O
+                            </p>
+                            <p class="mt-8 text-slate-300 text-sm italic">Ready for more? Choose another reaction from the top menu!</p>
+                        </div>
+                    `;
+                    elements.nextBtn.style.display = 'none';
+                    break;
+            }
+            elements.mathContent.innerHTML = html;
+        }
+
+        elements.nextBtn.onclick = () => {
+            const rx = reactions[currentReactionKey];
+            if (currentStep === 1) state.fuel = 2;
+            else if (currentStep === 2) state.co2 = state.fuel * rx.c;
+            else if (currentStep === 3) state.h2o = (state.fuel * rx.h) / 2;
+            else if (currentStep === 4) state.o2 = ((state.co2 * 2) + state.h2o) / 2;
+            else if (currentStep === 5) {
+                if (state.fuel % 2 === 0 && state.o2 % 2 === 0 && state.co2 % 2 === 0 && state.h2o % 2 === 0) {
+                    state.fuel /= 2; state.o2 /= 2; state.co2 /= 2; state.h2o /= 2;
+                }
+            }
+            currentStep++;
+            renderStep();
+            updateUI();
+        };
+
+        const reset = () => {
+            currentStep = 1;
+            state.fuel = 1; state.o2 = 1; state.co2 = 1; state.h2o = 1;
+            elements.nextBtn.style.display = 'inline-block';
+            renderStep();
+            updateUI();
+        };
+
+        elements.resetBtn.onclick = reset;
+
+        elements.reactionSelect.onchange = (e) => {
+            currentReactionKey = e.target.value;
+            reset();
+        };
+
+        // Init
+        renderStep();
+        updateUI();
+    </script>
+</body>
+</html>
